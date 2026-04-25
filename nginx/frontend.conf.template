@@ -1,0 +1,49 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __FRONTEND_DOMAIN__ www.__FRONTEND_DOMAIN__;
+
+    # Certbot will add HTTPS redirect here
+    # After running: sudo certbot --nginx -d __FRONTEND_DOMAIN__ -d www.__FRONTEND_DOMAIN__
+
+    root /var/www/__FRONTEND_DOMAIN__/current;
+    index index.html;
+
+    charset utf-8;
+
+    # ── Security headers ─────────────────────────────────────────────────
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # ── SPA: send all routes to index.html ───────────────────────────────
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # ── Cache static assets aggressively ─────────────────────────────────
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|webp|woff2?|ttf|eot)$ {
+        expires 1y;
+        access_log off;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # ── Don't cache index.html (always serve fresh) ──────────────────────
+    location = /index.html {
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        add_header Pragma "no-cache";
+        add_header Expires "0";
+    }
+
+    # ── Deny dotfiles ────────────────────────────────────────────────────
+    location ~ /\.(?!well-known) {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    access_log /var/log/nginx/__FRONTEND_DOMAIN__.access.log;
+    error_log  /var/log/nginx/__FRONTEND_DOMAIN__.error.log;
+}
